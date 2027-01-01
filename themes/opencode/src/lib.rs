@@ -238,6 +238,7 @@ fn build(dark: bool) -> Kit {
         blend_over: Some(blend),
         ring: None,
         invalid_text: true,
+        flat: false,
     }
 }
 

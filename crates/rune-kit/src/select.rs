@@ -278,14 +278,15 @@ impl Select {
                 t
             }
             SelectAppearance::Field => {
-                let mut t = trigger
+                let field = trigger
                     .w(self.width)
                     .h(28.0)
                     .pr(6.0)
                     .gap(8.0)
                     .radius(k.radius.md)
-                    .fill(if self.open || self.state == State::Hover { over(c.hover, c.bg_base) } else { c.bg_base })
-                    .gradient(k.light(0.02), k.light(0.0))
+                    .fill(if self.open || self.state == State::Hover { over(c.hover, c.bg_base) } else { c.bg_base });
+                let mut t = k
+                    .sheen(field, k.light(0.02), k.light(0.0))
                     .child(
                         row()
                             .key("value")

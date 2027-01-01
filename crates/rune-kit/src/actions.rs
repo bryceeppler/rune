@@ -130,7 +130,7 @@ fn paint(k: &Kit, mut e: El, s: Skin, state: State, interactive: bool) -> El {
     };
     e = shadows(k, e.fill(fill), &s.shadows);
     if let Some([top, bottom]) = s.sheen {
-        e = e.gradient(top, bottom);
+        e = k.sheen(e, top, bottom);
     }
     if let Some((w, c)) = s.border {
         e = e.border(w, c);

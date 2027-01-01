@@ -132,18 +132,17 @@ impl Switch {
         let x = if self.checked { tw - inset - w } else { inset };
         let thumb = shadows(
             k,
-            el().key("thumb")
+            k.sheen(el().key("thumb"), k.on(c.depth_top, knob), k.on(c.depth_bottom, knob))
                 .size(w, kh)
                 .absolute(x, inset)
                 .radius(kh / 2.0)
                 .fill(knob)
-                .gradient(k.on(c.depth_top, knob), k.on(c.depth_bottom, knob))
                 .border(0.5, k.on(c.depth_top, knob)),
             &k.elevation.elements,
         )
         .motion(k.motion.control);
         let fill = if hover { over(overlay, base) } else { base };
-        let mut track = el().size(tw, th).radius(th / 2.0).fill(fill).gradient(k.light(0.0), sheen_bottom);
+        let mut track = k.sheen(el(), k.light(0.0), sheen_bottom).size(tw, th).radius(th / 2.0).fill(fill);
         if !hover && self.state == State::Rest {
             track = track.hover(overlay);
         }

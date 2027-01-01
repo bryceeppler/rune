@@ -228,6 +228,9 @@ pub struct Kit {
     /// Invalid inputs also paint their text, placeholder and caret in `c.danger.fg`
     /// (`@opencode/ui`'s look). Otherwise only the outline turns `danger`.
     pub invalid_text: bool,
+    /// Controls paint without their gradients: buttons, fields, switches and radios are plain
+    /// fills, for an app that matches a flat desktop.
+    pub flat: bool,
 }
 
 impl Kit {
@@ -248,6 +251,11 @@ impl Kit {
     /// Paints elevation layers on `e` as box shadows, e.g. `k.elevate(e, &k.elevation.floating)`.
     pub fn elevate(&self, e: El, layers: &[Shadow]) -> El {
         crate::shadows(self, e, layers)
+    }
+
+    /// `e` with a control's sheen from `top` to `bottom`, or as it is when the kit is flat.
+    pub(crate) fn sheen(&self, e: El, top: Color, bottom: Color) -> El {
+        if self.flat { e } else { e.gradient(top, bottom) }
     }
 
     /// `c` at opacity `a`, as the browser blends it: unchanged in a window that blends in sRGB,

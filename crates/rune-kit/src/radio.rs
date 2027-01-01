@@ -60,13 +60,14 @@ impl RadioItem {
         };
         let overlay = if self.checked { k.on(c.contrast_hover, c.bg_accent) } else { c.hover };
         let ring = if self.invalid && !self.checked { c.danger.border } else { c.border_strong };
-        let mut control = el()
+        let control = el()
             .key("control")
             .size(16.0, 16.0)
             .absolute(0.0, 2.0)
             .radius(8.0)
-            .fill(if hover { over(overlay, base) } else { base })
-            .gradient(sheen, k.light(0.0))
+            .fill(if hover { over(overlay, base) } else { base });
+        let mut control = k
+            .sheen(control, sheen, k.light(0.0))
             .box_shadow(Shadow { spread: 0.5, color: ring, inset: true, ..Shadow::default() })
             .token_motion(k.motion.control);
         control = control.focus_ring(2.0, 1.0, c.border_focus);
