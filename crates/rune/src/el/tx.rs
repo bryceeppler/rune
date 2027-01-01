@@ -73,6 +73,10 @@ pub struct Tx {
     pub(crate) rewind: Option<Option<crate::rewind::Rewind>>,
     pub(crate) font_smoothing: Option<crate::text::FontSmoothing>,
     pub(crate) font_families: Option<(String, String)>,
+    /// `Tx::set_corner_limit`.
+    pub(crate) corner_limit: Option<Option<f32>>,
+    /// `Tx::set_help_colors`.
+    pub(crate) help_colors: Option<Option<crate::HelpColors>>,
     pub(crate) blur: bool,
     /// The text selection as the event arrived (`Tx::text_selection`).
     pub(crate) selection: Option<Rc<crate::TextSelection>>,
@@ -345,6 +349,29 @@ impl Tx {
     /// on parallel threads isolate `measure` with [`rune::text::with_families`](crate::text::with_families).
     pub fn set_font_families(&mut self, sans: impl Into<String>, mono: impl Into<String>) {
         self.font_families = Some((sans.into(), mono.into()));
+    }
+
+    /// Caps every corner of every window and overlay at `limit` points from the next frame, and
+    /// of those opened later: an app that matches its desktop's corners. Each window draws one
+    /// frame. Asking for the limit already set costs nothing.
+    ///
+    /// - `Some(0.0)` squares every corner, pills and dots included.
+    /// - `Some(n)` caps a corner at `n`. One that reaches half its shape's shorter side stays
+    ///   round: a pill, a dot, a switch.
+    /// - `None`, the default, draws each corner as the view asks.
+    ///
+    /// It covers fills, borders, outlines, focus rings, shadows, rounded clips and images, and
+    /// the boxes drawn in text: inline code, highlights, links, code blocks, pills and the
+    /// selection. A list's bullets keep their shape.
+    pub fn set_corner_limit(&mut self, limit: Option<f32>) {
+        self.corner_limit = Some(limit);
+    }
+
+    /// Draws this window's tooltips (`El::help`) in `colors` from the next frame, or in greys
+    /// for its light or dark backdrop with `None`, the default. macOS windows show the
+    /// system's own tooltips, which keep their look.
+    pub fn set_help_colors(&mut self, colors: Option<crate::HelpColors>) {
+        self.help_colors = Some(colors);
     }
 
     fn frame_request(&mut self, request: crate::window::frame::FrameRequest) {

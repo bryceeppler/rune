@@ -126,15 +126,21 @@ pub(crate) fn extend(origin: (usize, usize), at: (usize, usize)) -> (usize, usiz
     if at.0 < origin.0 { (origin.1, at.0) } else { (origin.0, at.1.max(origin.1)) }
 }
 
+/// A selection box's corner radius in points. However narrow the box, it is never a pill, so the
+/// pieces of one run agree and join.
+fn selection_corner(corners: CornerLimit) -> f32 {
+    corners.corner(2.0, [f32::INFINITY; 2], 1.0)
+}
+
 /// Pushes the selection boxes of bytes `a..b` of `layout`, whose top-left draws at `origin`
 /// (device px) `k` times its size. Text fields and selectable text both draw through here, so
 /// their highlights match.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn push_selection(out: &mut Vec<Instance>, layout: &TextLayout, a: usize, b: usize, origin: [f32; 2], k: f32,
-    fill: [f32; 4], s: f32, clip: [f32; 4], fade: [f32; 4]) {
+    fill: [f32; 4], s: f32, clip: [f32; 4], fade: [f32; 4], corners: CornerLimit) {
     for (bb, _) in layout.range_boxes(a, b, true) {
         let rect = [origin[0] + bb.x0 as f32 * k, origin[1] + bb.y0 as f32 * k, (bb.x1 - bb.x0) as f32 * k, (bb.y1 - bb.y0) as f32 * k];
-        let radius = 2.0 * s * k;
+        let radius = selection_corner(corners) * s * k;
         extend_run(out, rect, fill, radius, clip, fade, 40.0 * s * k);
     }
 }
@@ -142,10 +148,10 @@ pub(super) fn push_selection(out: &mut Vec<Instance>, layout: &TextLayout, a: us
 /// A text field's selection: one layout, so no runs to join, and a field's own fill behind it
 /// is the field, not a chip the highlight should stretch to.
 pub(super) fn push_field_selection(out: &mut Vec<Instance>, layout: &TextLayout, a: usize, b: usize, origin: [f32; 2], k: f32,
-    fill: [f32; 4], s: f32, clip: [f32; 4], fade: [f32; 4]) {
+    fill: [f32; 4], s: f32, clip: [f32; 4], fade: [f32; 4], corners: CornerLimit) {
     for (bb, _) in layout.range_boxes(a, b, true) {
         let rect = [origin[0] + bb.x0 as f32 * k, origin[1] + bb.y0 as f32 * k, (bb.x1 - bb.x0) as f32 * k, (bb.y1 - bb.y0) as f32 * k];
-        out.push(rect_inst(rect, fill, 2.0 * s * k, clip, fade));
+        out.push(rect_inst(rect, fill, selection_corner(corners) * s * k, clip, fade));
     }
 }
 

@@ -1121,7 +1121,12 @@ overlay follows on its next frame, and one opened later starts in them. Each dro
 re-runs memoized subtrees, lays out again and draws one frame. `rune::text::measure` follows
 too. A cache of measured sizes outside Rune should key on `rune::text::font_epoch()`. A family
 that isn't installed falls back as it would at launch, and asking for the families the slots
-already hold costs nothing.
+already hold costs nothing. On Linux a slot can name any installed family, not only ones the app
+registers: every face fontconfig lists for it loads, so bold and italic are the family's own.
+
+`tx.set_corner_limit(Some(points))` caps the corners of everything every window draws, for an
+app that matches its desktop: `Some(0.0)` squares them all, and any other limit leaves pills,
+dots and switches round. `tx.set_help_colors(..)` does the same for a window's tooltip colours.
 
 Optical sizing defaults to each run's point size, including rich spans with a
 different size. An explicit `opsz` variation wins over the default; `.optical_size`

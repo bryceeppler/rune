@@ -139,7 +139,7 @@ impl<S: 'static> Runtime<S> {
         let mut one = self.transaction();
         let changed = crate::tooling::perf_warn::timed("an `update` closure", || f(&mut self.state, &mut one));
         let stale = changed || one.frame_work() || one.window_frame.is_some() || one.srgb_blend.is_some_and(|b| b != self.srgb_blend) || one.font_smoothing.is_some_and(|m| m != self.text.smoothing)
-            || self.changes_families(&one)
+            || self.changes_families(&one) || self.changes_corners(&one) || self.changes_help_colors(&one)
             || (one.blur && self.focused.is_some());
         self.latch_requests(&mut one);
         merge(&mut self.pending, one);
@@ -195,6 +195,8 @@ impl<S: 'static> Runtime<S> {
         }
         if let Some(mode) = tx.font_smoothing.take() { self.set_font_smoothing(mode); }
         if let Some((sans, mono)) = tx.font_families.take() { self.set_font_families(&sans, &mono); }
+        if let Some(limit) = tx.corner_limit.take() { self.set_corner_limit(limit); }
+        if let Some(colors) = tx.help_colors.take() { self.set_help_colors(colors); }
         if let Some(srgb) = tx.srgb_blend.take() { self.set_srgb_blend(srgb); }
         if let Some(rewind) = tx.rewind.take() { self.rewind = rewind; }
         if std::mem::take(&mut tx.blur) {
@@ -374,8 +376,8 @@ impl<S: 'static> Runtime<S> {
         let _input = crate::input::time::scope(None);
         self.interaction_frame_begins();
         let mut live_woke = self.take_live_wake();
-        // Another window may have switched the font families since this one's last frame.
-        self.follow_font_families();
+        // Another window may have switched the fonts or the corner limit since this one's last frame.
+        self.follow_chosen_look();
         for v in self.virtuals.values_mut() { v.frame_begins(); }
         #[cfg(feature = "hot")]
         if self.hot.as_mut().is_some_and(crate::hot::Session::changed) {

@@ -108,7 +108,7 @@ use line_break::break_lines_with_blocks;
 use span::{PILL_AFTER, PILL_BOX, PILL_SIZED, pill_index};
 use tabs::mono_tab_stops;
 use system_fonts::{
-    LoadedFiles, SYMBOL_FAMILIES, SYMBOL_FONT_FILES, family_list, load_families, load_system_mono, names_system_mono,
+    LoadedFiles, SYMBOL_FAMILIES, SYMBOL_FONT_FILES, family_list, load_families, load_named, load_system_mono, names_system_mono,
     register_cjk_fallbacks, register_script_fallbacks,
 };
 #[cfg(any(test, not(target_arch = "wasm32")))]
@@ -244,6 +244,7 @@ impl TextSystem {
         #[cfg(target_arch = "wasm32")]
         let families = if fonts.is_empty() { ("Inter", "IBM Plex Mono") } else { families };
         let (sans, mono) = families::slots(families.0, families.1);
+        for list in [&sans, &mono] { load_named(&mut collection, &mut font_files, list); }
         TextSystem {
             font_cx: FontContext { collection, source_cache: SourceCache::default() },
             layout_cx: LayoutContext::new(),
@@ -771,6 +772,10 @@ impl TextSystem {
 #[cfg(test)]
 #[path = "text/tests.rs"]
 mod tests;
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "text/families_tests.rs"]
+mod families_tests;
 
 #[cfg(test)]
 #[path = "text/quality_tests.rs"]

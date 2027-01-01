@@ -80,6 +80,7 @@ pub(super) fn emit_block_decorations(
     srgb: bool,
     clip: [f32; 4],
     fade: [f32; 4],
+    corners: CornerLimit,
 ) {
     use crate::edit::MAX_LIST_LEVEL;
     let line_h_default = spec.style.line_px() * s * tk;
@@ -95,10 +96,11 @@ pub(super) fn emit_block_decorations(
     let flush_code = |instances: &mut Vec<Instance>, run: &mut Option<(f32, f32)>| {
         if let Some((top, bot)) = run.take() {
             let pad_y = if tk == 1.0 { (2.0 * s).round() } else { 2.0 * s * tk };
+            let height = (bot - top) + 2.0 * pad_y;
             instances.push(rect_inst(
-                [x0 + glide[0], top - pad_y + glide[1], box_w, (bot - top) + 2.0 * pad_y],
+                [x0 + glide[0], top - pad_y + glide[1], box_w, height],
                 premul(spec.rich_style.code_block_bg, o, srgb),
-                6.0 * s * tk,
+                corners.corner(6.0 * s * tk, [box_w, height], s * tk),
                 clip,
                 fade,
             ));
@@ -115,10 +117,11 @@ pub(super) fn emit_block_decorations(
                 (true, false) => x1 - inset - bar_w,
             } + glide[0];
             let inset_y = if tk == 1.0 { (2.0 * s).round() } else { 2.0 * s * tk };
+            let height = (bot - top - 2.0 * inset_y).max(4.0 * s * tk);
             instances.push(rect_inst(
-                [bar_x, top + inset_y + glide[1], bar_w, (bot - top - 2.0 * inset_y).max(4.0 * s * tk)],
+                [bar_x, top + inset_y + glide[1], bar_w, height],
                 premul(spec.rich_style.quote_bar, o, srgb),
-                bar_w * 0.5,
+                corners.corner(bar_w * 0.5, [bar_w, height], s * tk),
                 clip,
                 fade,
             ));

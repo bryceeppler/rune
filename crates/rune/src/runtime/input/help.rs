@@ -9,8 +9,30 @@
 //! [`Runtime::help_regions`] with its view and AppKit owns the delay, look and hiding.
 use super::*;
 
+/// The colours of a window's tooltips (`Tx::set_help_colors`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HelpColors {
+    pub fill: Color,
+    pub ink: Color,
+    /// The point-wide edge.
+    pub edge: Color,
+}
+
+impl HelpColors {
+    /// Greys for a light or dark window.
+    fn neutral(dark: bool) -> Self {
+        let grey = |v: f32| Color { r: v, g: v, b: v, a: 1.0 };
+        if dark {
+            Self { fill: grey(0.17), ink: grey(0.93), edge: Color::WHITE.alpha(0.14) }
+        } else {
+            Self { fill: grey(0.98), ink: grey(0.11), edge: Color::BLACK.alpha(0.16) }
+        }
+    }
+}
+
 #[derive(Default)]
 pub(super) struct HelpState {
+    colors: Option<HelpColors>,
     /// This frame's help elements: (node, visible rect in points, `hits.len()` before it, the
     /// link of its text when the help is that link's).
     hits: Vec<(NodeId, [f32; 4], usize, Option<usize>)>,
@@ -54,6 +76,17 @@ impl<S: 'static> Runtime<S> {
     /// Each visible help element's rect (window points, x0 y0 x1 y1) and text, in paint order,
     /// for a host that shows system tooltips.
     pub fn help_regions(&self) -> &[([f32; 4], String)] { &self.help.regions }
+
+    /// Draws this window's tooltips in `colors`, as `Tx::set_help_colors` does from a handler.
+    pub fn set_help_colors(&mut self, colors: Option<HelpColors>) {
+        self.dirty |= self.help.colors != colors;
+        self.help.colors = colors;
+    }
+
+    /// Whether `tx` changes the tooltips' colours.
+    pub(super) fn changes_help_colors(&self, tx: &Tx) -> bool {
+        tx.help_colors.is_some_and(|colors| colors != self.help.colors)
+    }
 
     /// The tooltip Rune shows now: its text and box (window points, x y w h).
     pub fn help_tooltip(&self) -> Option<(&str, [f32; 4])> {
@@ -201,12 +234,7 @@ impl<S: 'static> Runtime<S> {
     fn draw_tooltip(&mut self, e: [f32; 4], text: String) {
         let s = self.env.scale;
         let dark = self.backdrop_dark().unwrap_or(self.env.system_dark);
-        let grey = |v: f32| Color { r: v, g: v, b: v, a: 1.0 };
-        let (fill, ink, edge) = if dark {
-            (grey(0.17), grey(0.93), Color::WHITE.alpha(0.14))
-        } else {
-            (grey(0.98), grey(0.11), Color::BLACK.alpha(0.16))
-        };
+        let HelpColors { fill, ink, edge } = self.help.colors.unwrap_or(HelpColors::neutral(dark));
         let style = crate::TextStyle::new(12.0, 400.0).lh(16.0);
         let layout = self.text.layout_rich(&text, &[], style, s, Some(MAX_W * s));
         let (tw, th) = ((layout.full_width() / s).ceil(), (layout.height() / s).ceil());
@@ -220,7 +248,7 @@ impl<S: 'static> Runtime<S> {
         let srgb = self.srgb_blend;
         self.instances.push(Instance {
             rect: r,
-            radii: [5.0 * s; 4],
+            radii: self.corners.corners([5.0 * s; 4], [r[2], r[3]], s),
             fill: premul(fill, 1.0, srgb),
             border: premul(edge, 1.0, srgb),
             params: [s.max(1.0), KIND_RECT, 0.0, 1.0],

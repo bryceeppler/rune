@@ -25,6 +25,7 @@ pub(super) struct BoxPaint<'a> {
     pub srgb: bool,
     pub clip: [f32; 4],
     pub fade: [f32; 4],
+    pub corners: CornerLimit,
 }
 
 impl BoxPaint<'_> {
@@ -34,7 +35,7 @@ impl BoxPaint<'_> {
         for &(i, at) in rects {
             let Some(pill) = pills.get(i) else { continue };
             let rect = (self.place)(at);
-            let radius = pill.radius(at, self.s) * self.k;
+            let radius = self.corners.corner(pill.radius(at, self.s), [at[2], at[3]], self.s) * self.k;
             if !pill.image_ready() {
                 self.placeholder(pill, at, pill.style.fg.unwrap_or(fg), text_size);
             }
@@ -49,7 +50,7 @@ impl BoxPaint<'_> {
                 Some(ring) => {
                     let out = (ring.width + ring.gap) * self.s * self.k;
                     let rect = [rect[0] - out, rect[1] - out, rect[2] + 2.0 * out, rect[3] + 2.0 * out];
-                    self.ring(rect, radius + out, ring.color, ring.width);
+                    self.ring(rect, self.corners.ring(radius, out), ring.color, ring.width);
                 }
                 None => self.instances.push(rect_inst(rect, premul(covered.tint, self.o, self.srgb), radius, self.clip, self.fade)),
             }

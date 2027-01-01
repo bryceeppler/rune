@@ -311,7 +311,7 @@ impl<S: 'static> Runtime<S> {
                     opacity: flight.map_or_else(|| self.inh_scratch.get(i).map_or(p.opacity, |h| h.opacity), |f| f.target_alpha),
                     scale: if flight.is_some() { 1.0 } else { self.inh_scratch.get(i).map_or(p.transform.scale.x, |h| h.scale) },
                     blur: if flight.is_some() { 0.0 } else { self.inh_scratch.get(i).map_or(p.blur, |h| h.blur) },
-                    radius: p.radius.0[0],
+                    radius: n.corners(p.radius.0, self.corners)[0],
                     fill: self.color(n.id, P_FILL, n.vis.fill),
                     text_color: n.text.as_ref().map(|t| t.color).or(n.vis.icon.map(|(_, c)| c)).map(|c| self.color(n.id, P_TEXT, c)),
                     hover: if n.focus.highlight.is_some() && self.highlight_visible(i) { 1.0 }

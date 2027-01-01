@@ -277,6 +277,7 @@ pub use rune_motion::Velocity;
 pub use runtime::Cx;
 pub use runtime::ElementInfo;
 pub use runtime::Env;
+pub use runtime::HelpColors;
 pub use runtime::MotionElement;
 pub use runtime::Pick;
 pub use runtime::Picked;

@@ -26,7 +26,7 @@ impl<S: 'static> Runtime<S> {
     /// Takes up families chosen since this runtime last looked. On a change, everything sized
     /// in the old families goes: memoized subtrees, and every measured leaf's layout result.
     /// The text system has already dropped its layouts. True when the next frame must build.
-    pub(crate) fn follow_font_families(&mut self) -> bool {
+    pub(super) fn follow_font_families(&mut self) -> bool {
         if !self.text.follow_chosen() {
             return false;
         }

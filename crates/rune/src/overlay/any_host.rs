@@ -160,8 +160,8 @@ impl<T: 'static> AnyHost for Overlay<T> {
     fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) -> bool {
         #[cfg(target_os = "macos")]
         self.fn_key();
-        // A window switched the font families (`Tx::set_font_families`).
-        self.dirty |= self.rt.follow_font_families();
+        // A window switched the fonts (`Tx::set_font_families`) or the corners (`Tx::set_corner_limit`).
+        self.dirty |= self.rt.follow_chosen_look();
         // A fading-out overlay takes no input; it only draws its exit.
         if !self.visible {
             self.hidden_input();

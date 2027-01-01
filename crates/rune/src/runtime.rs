@@ -87,6 +87,8 @@ mod commit_why;
 mod interaction_timing;
 #[path = "runtime/drag_out_host.rs"]
 mod drag_out_host;
+#[path = "runtime/corner_limit.rs"]
+mod corner_limit;
 #[path = "runtime/paint/exit_mask.rs"]
 mod exit_mask;
 #[path = "runtime/font_families.rs"]
@@ -97,6 +99,7 @@ mod key_index;
 mod system_settings;
 #[path = "runtime/commit/prune.rs"]
 mod prune;
+use corner_limit::CornerLimit;
 pub(crate) use blend::{apron_key, glyph, icon_inst, premul};
 
 #[path = "runtime/input/focus.rs"]
@@ -222,6 +225,9 @@ pub use selectable::{SelectedText, SelectionChange, TextSelection};
 #[path = "runtime/timer_wake_tests.rs"]
 mod timer_wake_tests;
 #[cfg(test)]
+#[path = "runtime/corner_limit_tests.rs"]
+mod corner_limit_tests;
+#[cfg(test)]
 #[path = "runtime/truncate_tests.rs"]
 mod truncate_tests;
 #[cfg(test)]
@@ -314,6 +320,7 @@ mod a11y_tests;
 #[path = "runtime/paint_probe.rs"]
 mod paint_probe;
 pub use elements::{ElementInfo, Pick, Picked, Pose};
+pub use help::HelpColors;
 #[path = "runtime/paint/cache_layer.rs"]
 mod cache_layer;
 use cache_layer::{ActiveCache, NodeCache};
@@ -379,6 +386,8 @@ pub struct Runtime<S: 'static> {
     pub transparent: bool,
     /// Opt-in gamma-space (sRGB) blending for translucent fills, shadows and blurs.
     pub(crate) srgb_blend: bool,
+    /// The limit on every corner this window draws (`Tx::set_corner_limit`).
+    corners: CornerLimit,
     pub(crate) native_overlay: bool,
     /// The window or overlay surface's frame counts, published by its host.
     pub(crate) surface_stats: Option<std::sync::Arc<std::sync::Mutex<crate::SurfaceStats>>>,
@@ -817,6 +826,7 @@ impl<S: 'static> Runtime<S> {
             viewport,
             transparent: false,
             srgb_blend: false,
+            corners: CornerLimit::chosen(),
             native_overlay: false,
             surface_stats: None,
             app_stats: None,

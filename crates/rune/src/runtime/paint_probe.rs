@@ -32,7 +32,7 @@ impl<S: 'static> Runtime<S> {
             if v.border_width > 0.0 { colors[C_BORDER] = self.color(n.id, P_BORDER, v.border).alpha_times(k); }
             if let Some(c) = paint_tracks::text_color(n) { colors[C_TEXT] = self.color(n.id, P_TEXT, c).alpha_times(k); }
             let mut sizes = [0.0; 5];
-            sizes[S_RADIUS] = p.radius.0[0];
+            sizes[S_RADIUS] = n.corners(p.radius.0, self.corners)[0];
             sizes[S_BORDER] = v.border_width;
             sizes[S_BLUR] = self.inh_scratch.get(i).map_or(p.blur, |h| h.blur);
             sizes[S_BACKDROP] = v.backdrop_blur;

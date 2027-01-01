@@ -185,6 +185,7 @@ impl<S: 'static> Runtime<S> {
                     srgb,
                     clip,
                     fade,
+                    self.corners,
                 );
             }
             // Text fields: selection under the text, placeholder, caret over it.
@@ -215,7 +216,7 @@ impl<S: 'static> Runtime<S> {
                     if a != b && e.preedit.is_none() {
                         let (da, db) = e.display_selection_range(a, b);
                         selectable::push_field_selection(&mut self.instances, layout, da, db,
-                            origin, tk, premul(inp.selection, o, srgb), s, clip, fade);
+                            origin, tk, premul(inp.selection, o, srgb), s, clip, fade, self.corners);
                         field_selection = Some((da, db));
                     }
                     let photo_selected = field_selection.is_some_and(|(da, db)| crate::text::covers_sized(&spec.pills, da, db));
@@ -292,7 +293,8 @@ impl<S: 'static> Runtime<S> {
                     reveal.map_or(1.0, |st| Self::reveal_alpha(st, d.byte, self.scene.store().node_time(n.id)))
                 } else { 1.0 };
                 let c = premul(d.color, o * alpha, srgb);
-                let mut inst = rect_inst(d.rect, c, d.radius, clip, fade);
+                let radius = self.corners.corner(d.radius, [d.rect[2], d.rect[3]], s * tk);
+                let mut inst = rect_inst(d.rect, c, radius, clip, fade);
                 if let Some((rc, rw)) = d.ring {
                     inst.border = premul(rc, o * alpha, srgb);
                     inst.params[0] = rw;
@@ -328,12 +330,12 @@ impl<S: 'static> Runtime<S> {
                 let fg = spec.pill_colors.and_then(|(_, fg)| fg).unwrap_or(color);
                 pill_boxes::BoxPaint {
                     instances: &mut self.instances, images: &mut self.images, text: &mut self.text, glyphs: &mut self.glyph_scratch,
-                    place: &place, k: tk, raster, s, o, srgb, clip, fade,
+                    place: &place, k: tk, raster, s, o, srgb, clip, fade, corners: self.corners,
                 }.paint(&pill_boxes, &spec.pills, covered.as_ref(), fg, spec.style.size);
             }
             if spec.selectable && let Some((a, b)) = selectable::range_in(sel_ranges, i) {
                 let (a, b) = n.elided.map_or((a, b), |e| e.range(a, b));
-                selectable::push_selection(&mut self.instances, layout, a, b, origin, tk, premul(spec.selection, o, srgb), s, clip, fade);
+                selectable::push_selection(&mut self.instances, layout, a, b, origin, tk, premul(spec.selection, o, srgb), s, clip, fade, self.corners);
             }
             self.glyph_scratch.clear();
             self.text.set_glyph_inks(color, &spec.spans);

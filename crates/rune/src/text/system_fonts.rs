@@ -53,12 +53,52 @@ fn fontconfig_monospace() -> Option<(String, std::path::PathBuf)> {
     }).clone()
 }
 
+/// Every file fontconfig lists for `family`, one per face. A family it knows is asked for once
+/// per process and again when one of its files has gone; one it doesn't is asked for each time,
+/// as it may be installed while the app runs.
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
+fn installed_files(family: &str) -> Vec<std::path::PathBuf> {
+    static FOUND: std::sync::Mutex<std::collections::BTreeMap<String, Vec<std::path::PathBuf>>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+    let mut found = FOUND.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(files) = found.get(family).filter(|files| files.iter().all(|file| file.exists())) {
+        return files.clone();
+    }
+    let pattern = format!(":family={}", fontconfig_escaped(family));
+    let Ok(out) = std::process::Command::new("fc-list").args([pattern.as_str(), "--format=%{file}\n"]).output() else { return Vec::new() };
+    let mut files: Vec<std::path::PathBuf> = String::from_utf8_lossy(&out.stdout).lines().map(Into::into).collect();
+    files.sort();
+    files.dedup();
+    if files.is_empty() { found.remove(family); } else { found.insert(family.to_owned(), files.clone()); }
+    files
+}
+
+/// `value` as a fontconfig pattern spells it, its own separators escaped.
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
+fn fontconfig_escaped(value: &str) -> String {
+    value.chars().flat_map(|c| matches!(c, '\\' | '-' | ':' | ',' | '=').then_some('\\').into_iter().chain([c])).collect()
+}
+
+/// Loads every face of the families the CSS list `list` names that the collection lacks and
+/// this computer has, so a slot can name an installed family.
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
+pub(super) fn load_named(collection: &mut Collection, loaded: &mut LoadedFiles, list: &str) {
+    for family in FontFamilyName::parse_css_list(list).flatten() {
+        if let FontFamilyName::Named(name) = family && collection.family_id(&name).is_none() {
+            load_files(collection, loaded, installed_files(&name));
+        }
+    }
+}
+
+#[cfg(not(all(unix, not(target_vendor = "apple"), not(target_os = "android"))))]
+pub(super) fn load_named(_: &mut Collection, _: &mut LoadedFiles, _: &str) {}
+
 /// The installed `Family::SystemMono` families, most preferred first, loading their files.
 pub(super) fn load_system_mono(collection: &mut Collection, loaded: &mut LoadedFiles) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
     #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
     if let Some((family, file)) = fontconfig_monospace() {
-        load_files(collection, loaded, [file]);
+        let files = installed_files(&family);
+        load_files(collection, loaded, files.into_iter().chain([file]));
         names.push(family);
     }
     load_files(collection, loaded, system_font_files(SYSTEM_MONO_FILES).into_iter().take(12));

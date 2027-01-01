@@ -2,7 +2,7 @@
 
 use std::cell::RefCell;
 
-use super::{TextSystem, measure, names_system_mono};
+use super::{TextSystem, load_named, measure, names_system_mono};
 
 thread_local! {
     /// The families last chosen for every window (`Tx::set_font_families`), numbered by change.
@@ -53,8 +53,9 @@ impl TextSystem {
     /// Puts `sans` and `mono` (CSS lists, as `AppSpec::families` takes them) behind the slots.
     /// Styles name slots, not families, so every `Family::Sans` and `Family::Mono` text follows.
     /// Every layout shaped in the old families goes, and [`measure`](super::measure) follows
-    /// too. Glyphs stay in the atlas under their own font's key until they age out. A family
-    /// that isn't registered or installed falls back as it would at launch. Returns false,
+    /// too. Glyphs stay in the atlas under their own font's key until they age out. On Linux a
+    /// family the app didn't register loads from the installed fonts, every face of it. One
+    /// that isn't there either falls back as it would at launch. Returns false,
     /// dropping nothing, when the slots already hold these families.
     pub fn set_families(&mut self, sans: &str, mono: &str) -> bool {
         if self.families.0 == sans && self.families.1 == mono {
@@ -63,6 +64,7 @@ impl TextSystem {
         measure::note_families(sans, mono);
         self.families = (sans.to_owned(), mono.to_owned());
         (self.sans, self.mono) = slots(sans, mono);
+        for list in [&self.sans, &self.mono] { load_named(&mut self.font_cx.collection, &mut self.font_files, list); }
         self.slot_system_mono = names_system_mono(sans) || names_system_mono(mono);
         self.drop_shaped();
         true

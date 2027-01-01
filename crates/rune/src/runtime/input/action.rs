@@ -226,6 +226,8 @@ pub(super) fn merge(tx: &mut Tx, one: Tx) {
     tx.srgb_blend = one.srgb_blend.or(tx.srgb_blend);
     tx.font_smoothing = one.font_smoothing.or(tx.font_smoothing);
     if one.font_families.is_some() { tx.font_families = one.font_families; }
+    tx.corner_limit = one.corner_limit.or(tx.corner_limit);
+    tx.help_colors = one.help_colors.or(tx.help_colors);
     if one.rewind.is_some() { tx.rewind = one.rewind; }
     tx.blur |= one.blur;
     if one.select.is_some() {

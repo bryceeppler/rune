@@ -200,15 +200,12 @@ impl<S: 'static> Runtime<S> {
                         self.instances.push(marker);
                         layers.push((p, start, self.surfaces.len()));
                     }
-                    if let Some(radius) = ancestor.vis.clip_radius {
+                    let presented = self.scene.presented(ancestor.id).map_or(ancestor.vis.radius, |p| p.radius.0);
+                    if let Some(radii) = ancestor.clip_corners(presented, self.corners) {
                         let [x, y, w, h] = self.unturned_drawn.get(p).filter(|_| k != 0)
                             .map_or_else(|| self.drawn[p].map(|v| v * s), |&(b, _)| [b[0] * s, b[1] * s, (b[2] - b[0]) * s, (b[3] - b[1]) * s]);
-                        let radii = ancestor.vis.clip_corners.unwrap_or_else(|| {
-                            if ancestor.vis.radius != [0.0; 4] {
-                                self.scene.presented(ancestor.id).map_or(ancestor.vis.radius, |p| p.radius.0)
-                            } else { [radius; 4] }
-                        }).map(|radius| {
-                            let radius = (radius.max(0.0) * self.inh_scratch[p].scale * s).min(w.min(h) * 0.5);
+                        let radii = radii.map(|radius| {
+                            let radius = (radius * self.inh_scratch[p].scale * s).min(w.min(h) * 0.5);
                             if ancestor.vis.continuous_corners { -radius } else { radius }
                         });
                         let start = self.instances.len();
@@ -438,7 +435,7 @@ impl<S: 'static> Runtime<S> {
             if let Some(t) = node_turn { screen_r = t.bbox(screen_r); }
             self.drawn[i] = [screen_r[0] / s, screen_r[1] / s, (screen_r[2] - screen_r[0]) / s, (screen_r[3] - screen_r[1]) / s];
             if cover.is_none() { self.drawn_scale[i] = sc; }
-            let radii = p.radius.0.map(|v| v * sc * s);
+            let radii = self.nodes[i].corners(p.radius.0, self.corners).map(|v| v * sc * s);
 
             if !p.mask.is_none() {
                 let ins = p.mask.inset.0.map(|v| v * sc * s);
@@ -586,18 +583,10 @@ impl<S: 'static> Runtime<S> {
                 }
             }
             // A negative clip radius rounds with continuous corners (`render::corner_extent`).
-            let mut own_round = n.vis.clip_corners.or_else(|| {
-                n.vis.clip_radius.map(|radius| {
-                    if n.vis.radius != [0.0; 4] {
-                        p.radius.0
-                    } else {
-                        [radius; 4]
-                    }
-                })
-            }).map(|radii| {
+            let mut own_round = n.clip_corners(p.radius.0, self.corners).map(|radii| {
                 let half = w.min(h) * 0.5;
                 let radii = radii.map(|radius| {
-                    let r = (radius.max(0.0) * sc * s).min(half);
+                    let r = (radius * sc * s).min(half);
                     if n.vis.continuous_corners && r > 0.0 { -r } else { r }
                 });
                 (r, radii)

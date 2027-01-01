@@ -178,8 +178,8 @@ impl<S: 'static> AnyHost for Host<S> {
         self.fn_key();
         self.flush_files(event_loop);
         if let Some(l) = &mut self.win { super::platform_sync::poll_ime(l, &mut self.rt); }
-        // Another window switched the font families (`Tx::set_font_families`).
-        if self.rt.follow_font_families() && let Some(w) = &self.win { w.window.request_redraw(); }
+        // Another window switched the fonts (`Tx::set_font_families`) or the corners (`Tx::set_corner_limit`).
+        if self.rt.follow_chosen_look() && let Some(w) = &self.win { w.window.request_redraw(); }
         // Process queued hide/close requests before completing a pending first reveal.
         self.first_frame_ready(event_loop);
         if !self.win.as_ref().is_some_and(|w| w.visible || w.first_frame.reveal) {
