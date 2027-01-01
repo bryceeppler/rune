@@ -41,19 +41,21 @@ const SYSTEM_MONO_FAMILIES: &[&str] = &["DejaVu Sans Mono", "Liberation Mono", "
 #[cfg(not(any(target_vendor = "apple", windows)))]
 const SYSTEM_MONO_FILES: &[&str] = &["dejavusansmono", "liberationmono", "notosansmono", "ubuntumono"];
 
-/// The family and file fontconfig resolves `monospace` to, asked once per process.
+/// The family and file of the first font with outlines that fontconfig prefers for `monospace`,
+/// asked once per process. A bitmap font draws nothing here, so the next one stands in for it.
 #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
 fn fontconfig_monospace() -> Option<(String, std::path::PathBuf)> {
     static ANSWER: std::sync::OnceLock<Option<(String, std::path::PathBuf)>> = std::sync::OnceLock::new();
     ANSWER.get_or_init(|| {
-        let out = std::process::Command::new("fc-match").args(["--format=%{family[0]}\n%{file}", "monospace"]).output().ok()?;
-        let out = String::from_utf8(out.stdout).ok()?;
-        let (family, file) = out.split_once('\n')?;
-        (!family.is_empty() && !file.is_empty()).then(|| (family.to_owned(), file.trim().into()))
+        let out = std::process::Command::new("fc-match").args(["-s", "--format=%{outline}\t%{family[0]}\t%{file}\n", "monospace"]).output().ok()?;
+        let out = String::from_utf8_lossy(&out.stdout);
+        let (family, file) = out.lines().find_map(|line| line.strip_prefix("True\t"))?.split_once('\t')?;
+        (!family.is_empty() && !file.is_empty()).then(|| (family.to_owned(), file.into()))
     }).clone()
 }
 
-/// Every file fontconfig lists for `family`, one per face. A family it knows is asked for once
+/// Every file fontconfig lists for `family`, one per face, but none of a bitmap font's, which
+/// have no outlines to draw. A family it knows is asked for once
 /// per process and again when one of its files has gone; one it doesn't is asked for each time,
 /// as it may be installed while the app runs.
 #[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
@@ -63,7 +65,7 @@ fn installed_files(family: &str) -> Vec<std::path::PathBuf> {
     if let Some(files) = found.get(family).filter(|files| files.iter().all(|file| file.exists())) {
         return files.clone();
     }
-    let pattern = format!(":family={}", fontconfig_escaped(family));
+    let pattern = format!(":family={}:outline=True", fontconfig_escaped(family));
     let Ok(out) = std::process::Command::new("fc-list").args([pattern.as_str(), "--format=%{file}\n"]).output() else { return Vec::new() };
     let mut files: Vec<std::path::PathBuf> = String::from_utf8_lossy(&out.stdout).lines().map(Into::into).collect();
     files.sort();

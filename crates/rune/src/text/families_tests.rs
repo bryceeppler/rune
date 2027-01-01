@@ -53,3 +53,17 @@ fn switching_to_an_installed_family_measures_like_launching_in_it() {
     assert_ne!(fresh, inter, "{family} measures apart from Inter");
     assert_eq!(styles.map(|style| advance("Hamburgefonstiv 0123", style)), fresh, "measure follows");
 }
+
+#[test]
+fn a_bitmap_family_falls_back_to_the_next_in_the_list() {
+    let out = std::process::Command::new("fc-list").args([":outline=False:color=False", "--format=%{family[0]}\n"]).output();
+    let listed = out.map(|out| String::from_utf8_lossy(&out.stdout).into_owned()).unwrap_or_default();
+    let Some(family) = listed.lines().next() else { return eprintln!("skipped: fontconfig lists no bitmap family") };
+    let _g = with_families("Inter", "Inter");
+    let quoted = format!("\"{family}\", Inter");
+    let mut text = TextSystem::new(&[], (&quoted, &quoted));
+    let mut inter = TextSystem::default();
+    for style in [TextStyle::new(14.0, 400.0), TextStyle::new(14.0, 400.0).mono()] {
+        assert_eq!(measured(&mut text, style), measured(&mut inter, style), "{family} has no outlines to draw");
+    }
+}
