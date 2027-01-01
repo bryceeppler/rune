@@ -56,9 +56,12 @@ fn switching_to_an_installed_family_measures_like_launching_in_it() {
 
 #[test]
 fn a_bitmap_family_falls_back_to_the_next_in_the_list() {
-    let out = std::process::Command::new("fc-list").args([":outline=False:color=False", "--format=%{family[0]}\n"]).output();
+    let out = std::process::Command::new("fc-list").args([":outline=False:color=False", "--format=%{family[0]}\t%{file}\n"]).output();
     let listed = out.map(|out| String::from_utf8_lossy(&out.stdout).into_owned()).unwrap_or_default();
-    let Some(family) = listed.lines().next() else { return eprintln!("skipped: fontconfig lists no bitmap family") };
+    let opentype = |file: &str| [".otb", ".ttf", ".otf"].iter().any(|ext| file.ends_with(ext));
+    let Some((family, _)) = listed.lines().filter_map(|line| line.split_once('\t')).find(|(_, file)| opentype(file)) else {
+        return eprintln!("skipped: fontconfig lists no OpenType bitmap family");
+    };
     let _g = with_families("Inter", "Inter");
     let quoted = format!("\"{family}\", Inter");
     let mut text = TextSystem::new(&[], (&quoted, &quoted));
